@@ -1,6 +1,6 @@
 // components/EditMedicalRecordModal.tsx
 import React, { useState, useEffect } from 'react'
-import { Save, Loader2, User, Stethoscope } from 'lucide-react'
+import { CalendarDays, ClipboardList, HeartPulse, Loader2, Mail, MapPin, Phone, Save, Stethoscope, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -13,14 +13,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog'
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card'
 import API_BASE_URL from '@/utils/api'
+import { getProfileImageUrl } from '@/utils/profileImage'
 
 interface Patient {
     id: number
@@ -81,7 +75,7 @@ interface MedicalRecord {
 interface EditMedicalRecordModalProps {
     isOpen: boolean
     onClose: () => void
-    medicalRecord: MedicalRecord | null | any
+    medicalRecord: MedicalRecord | null
     onUpdate: () => void
 }
 
@@ -169,9 +163,9 @@ const EditMedicalRecordModal: React.FC<EditMedicalRecordModalProps> = ({
                 const errorData = await response.json()
                 throw new Error(errorData.message || 'Failed to update medical record')
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error updating medical record:', error)
-            toast.error(error.message || 'Error updating medical record')
+            toast.error(error instanceof Error ? error.message : 'Error updating medical record')
         } finally {
             setIsUpdating(false)
         }
@@ -191,278 +185,198 @@ const EditMedicalRecordModal: React.FC<EditMedicalRecordModalProps> = ({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="min-w-5xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>Update Medical Record</DialogTitle>
-                    <DialogDescription>
-                        Edit medical record for {medicalRecord.patient.full_name}
-                    </DialogDescription>
+            <DialogContent className="w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+                <DialogHeader className="border-b pb-4 pr-8">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <DialogTitle className="text-xl">Update medical record</DialogTitle>
+                            <DialogDescription className="mt-1">
+                                Review the clinical context and update the record for {medicalRecord.patient.full_name}.
+                            </DialogDescription>
+                        </div>
+                        <div className="inline-flex w-fit items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700">
+                            <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                            Record #{medicalRecord.id}
+                        </div>
+                    </div>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit}>
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        {/* Patient Information */}
-                        <Card className="lg:col-span-1">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Patient Information</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex items-center gap-3 mb-4">
-                                    {medicalRecord.patient.profile_img ? (
-                                        <img
-                                            src={medicalRecord.patient.profile_img}
-                                            alt={medicalRecord.patient.full_name}
-                                            className="w-12 h-12 rounded-full object-cover"
-                                        />
-                                    ) : (
-                                        <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
-                                            <User className="h-6 w-6 text-gray-500" />
-                                        </div>
-                                    )}
-                                    <div>
-                                        <h4 className="font-semibold text-gray-900">{medicalRecord.patient.full_name}</h4>
-                                        <p className="text-sm text-gray-600">{medicalRecord.patient.age}y • {medicalRecord.patient.gender}</p>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Patient ID</label>
-                                    <p className="text-gray-900">{medicalRecord.patient_id}</p>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Email</label>
-                                    <p className="text-gray-900">{medicalRecord.patient.email}</p>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Phone</label>
-                                    <p className="text-gray-900">{medicalRecord.patient.phone_number}</p>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Address</label>
-                                    <p className="text-gray-900 text-sm">{medicalRecord.patient.address}</p>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Doctor Information */}
-                        <Card className="lg:col-span-1">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Doctor Information</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                {medicalRecord.doctor ? (
-                                    <>
-                                        <div className="flex items-center gap-3 mb-4">
-                                            {medicalRecord.doctor.profile_img ? (
-                                                <img
-                                                    src={medicalRecord.doctor.profile_img}
-                                                    alt={medicalRecord.doctor.doctor_name}
-                                                    className="w-12 h-12 rounded-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                                                    <Stethoscope className="h-6 w-6 text-blue-600" />
-                                                </div>
-                                            )}
-                                            <div>
-                                                <h4 className="font-semibold text-gray-900">{medicalRecord.doctor.doctor_name}</h4>
-                                                <p className="text-sm text-gray-600">{medicalRecord.doctor.qualifications}</p>
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-600">Doctor ID</label>
-                                            <p className="text-gray-900">{medicalRecord.doctor_id}</p>
-                                        </div>
-
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-600">Email</label>
-                                            <p className="text-gray-900">{medicalRecord.doctor.email}</p>
-                                        </div>
-
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-600">Experience</label>
-                                            <p className="text-gray-900">{medicalRecord.doctor.years_of_experience} years</p>
-                                        </div>
-
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-600">Consultation Fee</label>
-                                            <p className="text-gray-900">₱{medicalRecord.doctor.consultation_fee}</p>
-                                        </div>
-                                    </>
+                <form onSubmit={handleSubmit} className="space-y-5 pt-1">
+                    <section className="grid gap-3 sm:grid-cols-2" aria-label="Patient and doctor">
+                        <div className="rounded-xl border bg-white p-4">
+                            <div className="flex items-center gap-3">
+                                {getProfileImageUrl(medicalRecord.patient.profile_img) ? (
+                                    <img
+                                        src={getProfileImageUrl(medicalRecord.patient.profile_img) ?? undefined}
+                                        alt=""
+                                        className="h-12 w-12 shrink-0 rounded-full object-cover"
+                                    />
                                 ) : (
-                                    <p className="text-gray-500 text-sm">No doctor information available</p>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Appointment Information */}
-                        <Card className="lg:col-span-1">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Appointment Details</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Appointment ID</label>
-                                    <p className="text-gray-900">{medicalRecord.appointment_id || 'N/A'}</p>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Record Created</label>
-                                    <p className="text-gray-900">{formatDate(medicalRecord.created_at)}</p>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Last Updated</label>
-                                    <p className="text-gray-900">{formatDate(medicalRecord.updated_at)}</p>
-                                </div>
-
-                                <div>
-                                    <label className="text-sm font-medium text-gray-600">Follow Up Required</label>
-                                    <p className={`font-medium ${medicalRecord.follow_up_required
-                                        ? 'text-green-600'
-                                        : 'text-gray-600'
-                                        }`}>
-                                        {medicalRecord.follow_up_required ? 'Yes' : 'No'}
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Vital Signs (Read-only) */}
-                        <Card className="lg:col-span-3">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Vital Signs</CardTitle>
-                                <CardDescription>
-                                    Recorded during the appointment (read-only)
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Blood Pressure</label>
-                                        <p className="text-gray-900">{medicalRecord.blood_pressure || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Temperature</label>
-                                        <p className="text-gray-900">{medicalRecord.temperature || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Heart Rate</label>
-                                        <p className="text-gray-900">{medicalRecord.heart_rate || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Weight</label>
-                                        <p className="text-gray-900">{medicalRecord.weight || 'N/A'}</p>
-                                    </div>
-                                </div>
-
-                                {medicalRecord.chief_complaint && (
-                                    <div className="mt-4">
-                                        <label className="text-sm font-medium text-gray-600">Chief Complaint</label>
-                                        <p className="text-gray-900 mt-1">{medicalRecord.chief_complaint}</p>
+                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
+                                        <User className="h-5 w-5" aria-hidden="true" />
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Editable Medical Information */}
-                        <Card className="lg:col-span-3">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Medical Information</CardTitle>
-                                <CardDescription>
-                                    Update the diagnosis, treatment, and notes for this medical record
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-6">
-                                {/* Diagnosis */}
-                                <div>
-                                    <label htmlFor="diagnosis" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Diagnosis *
-                                    </label>
-                                    <Textarea
-                                        id="diagnosis"
-                                        value={formData.diagnosis}
-                                        onChange={(e) => handleInputChange('diagnosis', e.target.value)}
-                                        placeholder="Enter diagnosis..."
-                                        className="min-h-[100px]"
-                                        required
-                                    />
+                                <div className="min-w-0">
+                                    <p className="text-xs font-medium text-gray-500">Patient · ID {medicalRecord.patient_id}</p>
+                                    <h3 className="truncate font-semibold text-gray-900">{medicalRecord.patient.full_name}</h3>
+                                    <p className="text-sm text-gray-600">{medicalRecord.patient.age} years · {medicalRecord.patient.gender}</p>
                                 </div>
+                            </div>
+                            <div className="mt-4 grid gap-2 border-t pt-3 text-sm text-gray-600">
+                                <p className="flex min-w-0 items-center gap-2"><Mail className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" /><span className="truncate">{medicalRecord.patient.email || 'No email recorded'}</span></p>
+                                <p className="flex min-w-0 items-center gap-2"><Phone className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" /><span className="truncate">{medicalRecord.patient.phone_number || 'No phone recorded'}</span></p>
+                                <p className="flex min-w-0 items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" /><span>{medicalRecord.patient.address || 'No address recorded'}</span></p>
+                            </div>
+                        </div>
 
-                                {/* Treatment */}
-                                <div>
-                                    <label htmlFor="treatment" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Treatment
-                                    </label>
-                                    <Textarea
-                                        id="treatment"
-                                        value={formData.treatment}
-                                        onChange={(e) => handleInputChange('treatment', e.target.value)}
-                                        placeholder="Enter treatment details..."
-                                        className="min-h-[100px]"
-                                    />
-                                </div>
-
-                                {/* Treatment Plan (Read-only) */}
-                                {medicalRecord.treatment_plan && (
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Treatment Plan (Read-only)
-                                        </label>
-                                        <div className="p-3 bg-gray-50 rounded-md border">
-                                            <p className="text-gray-900">{medicalRecord.treatment_plan}</p>
+                        <div className="rounded-xl border bg-white p-4">
+                            {medicalRecord.doctor ? (
+                                <>
+                                    <div className="flex items-center gap-3">
+                                        {getProfileImageUrl(medicalRecord.doctor.profile_img) ? (
+                                            <img
+                                                src={getProfileImageUrl(medicalRecord.doctor.profile_img) ?? undefined}
+                                                alt=""
+                                                className="h-12 w-12 shrink-0 rounded-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                                                <Stethoscope className="h-5 w-5" aria-hidden="true" />
+                                            </div>
+                                        )}
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-medium text-gray-500">Doctor · ID {medicalRecord.doctor_id}</p>
+                                            <h3 className="truncate font-semibold text-gray-900">{medicalRecord.doctor.doctor_name}</h3>
+                                            <p className="text-sm text-gray-600">{medicalRecord.doctor.qualifications || 'Doctor'}</p>
                                         </div>
                                     </div>
-                                )}
-
-                                {/* Prescription (Read-only) */}
-                                {medicalRecord.prescription && (
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Prescription (Read-only)
-                                        </label>
-                                        <div className="p-3 bg-gray-50 rounded-md border">
-                                            <p className="text-gray-900">{medicalRecord.prescription}</p>
-                                        </div>
+                                    <div className="mt-4 grid gap-2 border-t pt-3 text-sm text-gray-600">
+                                        <p className="flex min-w-0 items-center gap-2"><Mail className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" /><span className="truncate">{medicalRecord.doctor.email}</span></p>
+                                        <p>{medicalRecord.doctor.years_of_experience} years of experience</p>
+                                        <p>Consultation fee: ₱{medicalRecord.doctor.consultation_fee}</p>
                                     </div>
-                                )}
-
-                                {/* Notes */}
-                                <div>
-                                    <label htmlFor="notes" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Additional Notes
-                                    </label>
-                                    <Textarea
-                                        id="notes"
-                                        value={formData.notes}
-                                        onChange={(e) => handleInputChange('notes', e.target.value)}
-                                        placeholder="Enter additional notes..."
-                                        className="min-h-[80px]"
-                                    />
+                                </>
+                            ) : (
+                                <div className="flex h-full min-h-28 items-center gap-3 text-sm text-gray-500">
+                                    <Stethoscope className="h-5 w-5" aria-hidden="true" />
+                                    No doctor information available
                                 </div>
+                            )}
+                        </div>
+                    </section>
 
-                                {/* Record Date */}
-                                <div>
-                                    <label htmlFor="record_date" className="block text-sm font-medium text-gray-700 mb-2">
-                                        Record Date
-                                    </label>
+                    <section className="grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-4 text-sm sm:grid-cols-4" aria-label="Record details">
+                        <div>
+                            <p className="text-gray-500">Appointment</p>
+                            <p className="mt-1 font-medium text-gray-900">{medicalRecord.appointment_id || 'Not linked'}</p>
+                        </div>
+                        <div>
+                            <p className="text-gray-500">Created</p>
+                            <p className="mt-1 font-medium text-gray-900">{formatDate(medicalRecord.created_at)}</p>
+                        </div>
+                        <div>
+                            <p className="text-gray-500">Last updated</p>
+                            <p className="mt-1 font-medium text-gray-900">{formatDate(medicalRecord.updated_at)}</p>
+                        </div>
+                        <div>
+                            <p className="text-gray-500">Follow-up</p>
+                            <p className={`mt-1 font-medium ${medicalRecord.follow_up_required ? 'text-green-700' : 'text-gray-700'}`}>
+                                {medicalRecord.follow_up_required ? 'Required' : 'Not required'}
+                            </p>
+                        </div>
+                    </section>
+
+                    <section className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 sm:p-5">
+                        <div className="mb-4">
+                            <h3 className="font-semibold text-gray-900">Update clinical information</h3>
+                            <p className="mt-1 text-sm text-gray-600">Fields marked with * are required. Changes are saved to this medical record.</p>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="diagnosis" className="mb-2 block text-sm font-medium text-gray-700">Diagnosis *</label>
+                                <Textarea
+                                    id="diagnosis"
+                                    value={formData.diagnosis}
+                                    onChange={(e) => handleInputChange('diagnosis', e.target.value)}
+                                    placeholder="Enter diagnosis..."
+                                    className="min-h-28 bg-white"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="treatment" className="mb-2 block text-sm font-medium text-gray-700">Treatment</label>
+                                <Textarea
+                                    id="treatment"
+                                    value={formData.treatment}
+                                    onChange={(e) => handleInputChange('treatment', e.target.value)}
+                                    placeholder="Enter treatment details..."
+                                    className="min-h-28 bg-white"
+                                />
+                            </div>
+                            <div className="sm:col-span-2">
+                                <label htmlFor="notes" className="mb-2 block text-sm font-medium text-gray-700">Additional notes</label>
+                                <Textarea
+                                    id="notes"
+                                    value={formData.notes}
+                                    onChange={(e) => handleInputChange('notes', e.target.value)}
+                                    placeholder="Add relevant notes..."
+                                    className="min-h-24 bg-white"
+                                />
+                            </div>
+                            <div className="sm:max-w-xs">
+                                <label htmlFor="record_date" className="mb-2 block text-sm font-medium text-gray-700">Record date</label>
+                                <div className="relative">
+                                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                                     <Input
                                         id="record_date"
                                         type="date"
                                         value={formData.record_date}
                                         onChange={(e) => handleInputChange('record_date', e.target.value)}
+                                        className="bg-white pl-9"
                                     />
                                 </div>
-                            </CardContent>
-                        </Card>
-                    </div>
+                            </div>
+                        </div>
+                    </section>
 
-                    {/* Action Buttons */}
-                    <DialogFooter className="flex gap-2 sm:gap-0 mt-6 pt-6 border-t border-gray-200">
+                    <section className="rounded-xl border p-4 sm:p-5">
+                        <div className="mb-4 flex items-center gap-2">
+                            <HeartPulse className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                            <div>
+                                <h3 className="font-semibold text-gray-900">Clinical context</h3>
+                                <p className="text-sm text-gray-500">Reference information from the original record · read-only</p>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            {[
+                                { label: 'Blood pressure', value: medicalRecord.blood_pressure },
+                                { label: 'Temperature', value: medicalRecord.temperature },
+                                { label: 'Heart rate', value: medicalRecord.heart_rate },
+                                { label: 'Weight', value: medicalRecord.weight },
+                            ].map(({ label, value }) => (
+                                <div key={label} className="rounded-lg bg-gray-50 px-3 py-3">
+                                    <p className="text-xs text-gray-500">{label}</p>
+                                    <p className="mt-1 font-medium text-gray-900">{value || 'Not recorded'}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-lg border p-3">
+                                <p className="text-sm font-medium text-gray-700">Chief complaint</p>
+                                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{medicalRecord.chief_complaint || 'Not recorded'}</p>
+                            </div>
+                            <div className="rounded-lg border p-3">
+                                <p className="text-sm font-medium text-gray-700">Treatment plan</p>
+                                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{medicalRecord.treatment_plan || 'Not recorded'}</p>
+                            </div>
+                            <div className="rounded-lg border p-3 sm:col-span-2">
+                                <p className="text-sm font-medium text-gray-700">Prescription</p>
+                                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{medicalRecord.prescription || 'Not recorded'}</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <DialogFooter className="border-t pt-4">
                         <Button
                             type="button"
                             variant="outline"

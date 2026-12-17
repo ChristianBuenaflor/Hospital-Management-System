@@ -3,6 +3,7 @@ import { Trash2, Edit, Search, Mail, Phone, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EditPatientModal } from './components/EditPatientModal';
+import { AdminTableActionMenu } from './components/AdminTableActionMenu';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -233,24 +234,26 @@ export function PatientsListTab() {
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    <div className="flex items-center gap-2">
+                                                    <AdminTableActionMenu ariaLabel={`Actions for patient ${patient.full_name}`}>
                                                         <Button
+                                                            type="button"
                                                             variant="ghost"
-                                                            size="sm"
+                                                            className="h-10 justify-start text-indigo-700 hover:bg-indigo-50"
                                                             onClick={() => handleEdit(patient)}
-                                                            className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
                                                         >
-                                                            <Edit size={16} />
+                                                            <Edit size={16} aria-hidden="true" />
+                                                            Edit patient
                                                         </Button>
                                                         <Button
+                                                            type="button"
                                                             variant="ghost"
-                                                            size="sm"
+                                                            className="h-10 justify-start text-rose-700 hover:bg-rose-50"
                                                             onClick={() => handleDeleteClick(patient.id)}
-                                                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
                                                         >
-                                                            <Trash2 size={16} />
+                                                            <Trash2 size={16} aria-hidden="true" />
+                                                            Archive patient
                                                         </Button>
-                                                    </div>
+                                                    </AdminTableActionMenu>
                                                 </td>
                                             </tr>
                                         );

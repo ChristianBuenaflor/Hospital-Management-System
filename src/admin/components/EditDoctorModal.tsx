@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Upload, X } from "lucide-react";
+import { CalendarDays, Loader2, ShieldCheck, Stethoscope, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +12,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import API_BASE_URL from "@/utils/api";
+import { getProfileImageUrl } from "@/utils/profileImage";
 import type { Specialization, Doctor } from "@/types/types";
 
 interface EditDoctorModalProps {
@@ -124,7 +133,7 @@ export function EditDoctorModal({
 
       // Set image preview if exists
       if (doctor.profile_img) {
-        setImagePreview(doctor.profile_img);
+        setImagePreview(getProfileImageUrl(doctor.profile_img) || "");
       } else {
         setImagePreview("");
       }
@@ -155,9 +164,7 @@ export function EditDoctorModal({
 
   const removeImage = () => {
     setProfileImage(null);
-    setImagePreview(
-      doctor?.profile_img ? `${API_BASE_URL}/${doctor.profile_img}` : "",
-    );
+    setImagePreview(getProfileImageUrl(doctor?.profile_img) || "");
   };
 
   const handleDayChange = (day: string) => {
@@ -269,269 +276,254 @@ export function EditDoctorModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!doctor) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-4xl max-h-[90vh] overflow-y-auto w-full">
-        <div className="p-6 border-b">
-          <h2 className="text-xl font-semibold">Edit Doctor</h2>
-        </div>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader className="border-b pb-4 pr-8">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Stethoscope className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <DialogTitle className="text-xl">Edit doctor profile</DialogTitle>
+              <DialogDescription className="mt-1">
+                Update professional details, availability, and account settings for {doctor.doctor_name}.
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6">
-          {/* Upload Picture */}
-          <div className="mb-6">
-            <Label>Upload doctor picture</Label>
-            <div className="mt-2 flex items-start gap-4">
-              <label className="cursor-pointer">
+        <form onSubmit={handleSubmit} className="space-y-5 pt-1">
+          <section className="flex flex-col gap-4 rounded-xl border bg-gray-50/70 p-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="edit-doctor-profile-image"
+                className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-white transition-colors hover:border-indigo-400 hover:bg-indigo-50 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2"
+              >
                 <input
+                  id="edit-doctor-profile-image"
                   type="file"
                   accept="image/jpeg,image/png,image/jpg"
                   onChange={handleImageChange}
-                  className="hidden"
+                  className="sr-only"
                 />
-                <div className="w-24 h-24 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center hover:bg-gray-200 transition-colors">
-                  {imagePreview ? (
-                    <div className="relative">
-                      <img
-                        src={imagePreview}
-                        alt="Preview"
-                        className="w-20 h-20 object-cover rounded-lg"
-                      />
-                    </div>
-                  ) : (
-                    <Upload className="text-gray-400" size={32} />
-                  )}
-                </div>
-              </label>
-              {imagePreview && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={removeImage}
-                  className="text-red-600 hover:text-red-700"
-                >
-                  <X size={16} className="mr-1" />
-                  Remove
-                </Button>
-              )}
-            </div>
-            <p className="text-sm text-gray-500 mt-2">
-              Supported formats: JPEG, PNG, JPG. Max size: 2MB
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            {/* Doctor Name */}
-            <div>
-              <Label htmlFor="doctor_name">Doctor Name *</Label>
-              <Input
-                id="doctor_name"
-                placeholder="Enter doctor's full name"
-                value={formData.doctor_name}
-                onChange={(e) =>
-                  setFormData({ ...formData, doctor_name: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            {/* Specialization */}
-          <div>
-  <Label htmlFor="specialization_id">Specialization *</Label>
-  <Select
-    key={formData.specialization_id}
-    value={formData.specialization_id}
-    onValueChange={(value) =>
-      setFormData({ ...formData, specialization_id: value })
-    }
-  >
-    <SelectTrigger>
-      <SelectValue placeholder="Select specialization" />
-    </SelectTrigger>
-    <SelectContent>
-      {specializations.map((spec) => (
-        <SelectItem
-          key={spec.id}
-          value={String(spec.id)}   // 🔥 ensure string
-        >
-          {spec.specialization_name}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-</div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            {/* Email */}
-            <div>
-              <Label htmlFor="email">Email *</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter email address"
-                value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            {/* Years of Experience */}
-            <div>
-              <Label htmlFor="years_of_experience">Years of Experience *</Label>
-              <Select
-                key={formData.years_of_experience}
-                value={formData.years_of_experience}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, years_of_experience: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select experience" />
-                </SelectTrigger>
-                <SelectContent>
-                  {experienceOptions.map((exp) => (
-                    <SelectItem key={exp.value} value={exp.value}>
-                      {exp.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            {/* Consultation Fee */}
-            <div>
-              <Label htmlFor="consultation_fee">Consultation Fee ($) *</Label>
-              <Input
-                id="consultation_fee"
-                type="number"
-                placeholder="Enter consultation fee"
-                value={formData.consultation_fee}
-                onChange={(e) =>
-                  setFormData({ ...formData, consultation_fee: e.target.value })
-                }
-                min="0"
-                step="0.01"
-                required
-              />
-            </div>
-
-            {/* Qualifications */}
-            <div>
-              <Label htmlFor="qualifications">Qualifications *</Label>
-              <Input
-                id="qualifications"
-                placeholder="e.g., MBBS, MD, etc."
-                value={formData.qualifications}
-                onChange={(e) =>
-                  setFormData({ ...formData, qualifications: e.target.value })
-                }
-                required
-              />
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            {/* Password */}
-            <div>
-              <Label htmlFor="password">
-                New Password (leave blank to keep current)
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter new password"
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                minLength={6}
-              />
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <Label htmlFor="confirm_password">Confirm New Password</Label>
-              <Input
-                id="confirm_password"
-                type="password"
-                placeholder="Confirm new password"
-                value={formData.confirm_password}
-                onChange={(e) =>
-                  setFormData({ ...formData, confirm_password: e.target.value })
-                }
-                minLength={6}
-              />
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            {/* University Graduated */}
-            <div>
-              <Label htmlFor="university_graduated">University Graduated</Label>
-              <Input
-                id="university_graduated"
-                placeholder="Enter university name"
-                value={formData.university_graduated}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    university_graduated: e.target.value,
-                  })
-                }
-              />
-            </div>
-          </div>
-
-          {/* Available Days */}
-          <div className="mb-6">
-            <Label>Available Days *</Label>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
-              {Object.keys(availableDays).map((day) => (
-                <div key={day} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`edit-day-${day}`}
-                    checked={availableDays[day]}
-                    onCheckedChange={() => handleDayChange(day)}
+                {imagePreview ? (
+                  <img
+                    src={imagePreview}
+                    alt={`${doctor.doctor_name} profile preview`}
+                    className="h-full w-full object-cover"
                   />
-                  <Label
-                    htmlFor={`edit-day-${day}`}
-                    className="text-sm font-normal capitalize cursor-pointer"
+                ) : (
+                  <Upload className="h-6 w-6 text-gray-400" aria-hidden="true" />
+                )}
+              </label>
+              <div>
+                <Label htmlFor="edit-doctor-profile-image" className="cursor-pointer font-semibold text-gray-900">
+                  Profile photo
+                </Label>
+                <p className="mt-1 text-sm text-gray-600">JPEG or PNG, up to 2 MB</p>
+                {profileImage && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={removeImage}
+                    className="mt-1 h-8 px-2 text-gray-600"
                   >
-                    {day}
-                  </Label>
-                </div>
-              ))}
+                    <X className="mr-1 h-4 w-4" aria-hidden="true" />
+                    Restore original
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+            <p className="text-sm text-gray-500 sm:ml-auto sm:max-w-xs">
+              Select the photo area to choose a new profile image.
+            </p>
+          </section>
 
-          {/* About Doctor */}
-          <div className="mb-6">
-            <Label htmlFor="about">About Doctor</Label>
+          <section className="rounded-xl border p-4 sm:p-5">
+            <div className="mb-4">
+              <h3 className="font-semibold text-gray-900">Professional details</h3>
+              <p className="mt-1 text-sm text-gray-600">Doctor information shown to patients and staff.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="doctor_name">Doctor name *</Label>
+                <Input
+                  id="doctor_name"
+                  placeholder="Enter doctor's full name"
+                  value={formData.doctor_name}
+                  onChange={(e) => setFormData({ ...formData, doctor_name: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="specialization_id">Specialization *</Label>
+                <Select
+                  value={formData.specialization_id}
+                  onValueChange={(value) => setFormData({ ...formData, specialization_id: value })}
+                >
+                  <SelectTrigger id="specialization_id">
+                    <SelectValue placeholder="Select specialization" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {specializations.map((spec) => (
+                      <SelectItem key={spec.id} value={String(spec.id)}>
+                        {spec.specialization_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email *</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter email address"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="years_of_experience">Years of experience *</Label>
+                <Select
+                  value={formData.years_of_experience}
+                  onValueChange={(value) => setFormData({ ...formData, years_of_experience: value })}
+                >
+                  <SelectTrigger id="years_of_experience">
+                    <SelectValue placeholder="Select experience" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {experienceOptions.map((exp) => (
+                      <SelectItem key={exp.value} value={exp.value}>
+                        {exp.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="consultation_fee">Consultation fee *</Label>
+                <Input
+                  id="consultation_fee"
+                  type="number"
+                  placeholder="Enter consultation fee"
+                  value={formData.consultation_fee}
+                  onChange={(e) => setFormData({ ...formData, consultation_fee: e.target.value })}
+                  min="0"
+                  step="0.01"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="qualifications">Qualifications *</Label>
+                <Input
+                  id="qualifications"
+                  placeholder="e.g., MBBS, MD"
+                  value={formData.qualifications}
+                  onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="university_graduated">University graduated</Label>
+                <Input
+                  id="university_graduated"
+                  placeholder="Enter university name"
+                  value={formData.university_graduated}
+                  onChange={(e) => setFormData({ ...formData, university_graduated: e.target.value })}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                <div>
+                  <h3 className="font-semibold text-gray-900">Account security</h3>
+                  <p className="text-sm text-gray-600">Leave blank to keep the current password.</p>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="password">New password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Enter new password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    minLength={6}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm_password">Confirm new password</Label>
+                  <Input
+                    id="confirm_password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={formData.confirm_password}
+                    onChange={(e) => setFormData({ ...formData, confirm_password: e.target.value })}
+                    minLength={6}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <fieldset className="rounded-xl border p-4 sm:p-5">
+              <legend className="sr-only">Available days</legend>
+              <div className="mb-4 flex items-center gap-2">
+                <CalendarDays className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                <div>
+                  <h3 className="font-semibold text-gray-900">Available days *</h3>
+                  <p className="text-sm text-gray-600">Select at least one day.</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {Object.keys(availableDays).map((day) => (
+                  <div key={day} className="flex min-h-10 items-center gap-2">
+                    <Checkbox
+                      id={`edit-day-${day}`}
+                      checked={availableDays[day]}
+                      onCheckedChange={() => handleDayChange(day)}
+                    />
+                    <Label
+                      htmlFor={`edit-day-${day}`}
+                      className="cursor-pointer text-sm font-normal capitalize"
+                    >
+                      {day}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          </section>
+
+          <section className="rounded-xl border p-4 sm:p-5">
+            <div className="mb-4">
+              <h3 className="font-semibold text-gray-900">About the doctor</h3>
+              <p className="mt-1 text-sm text-gray-600">Share a short professional introduction.</p>
+            </div>
+            <Label htmlFor="about" className="sr-only">About the doctor</Label>
             <Textarea
               id="about"
-              placeholder="Write about the doctor's background, expertise, etc."
+              placeholder="Describe the doctor's background and expertise..."
               rows={4}
               value={formData.about}
-              onChange={(e) =>
-                setFormData({ ...formData, about: e.target.value })
-              }
+              onChange={(e) => setFormData({ ...formData, about: e.target.value })}
             />
-          </div>
+          </section>
 
-          <div className="flex justify-end gap-4 pt-4 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={loading}
-            >
+          <DialogFooter className="border-t pt-4">
+            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
               Cancel
             </Button>
             <Button
@@ -539,11 +531,18 @@ export function EditDoctorModal({
               className="bg-indigo-600 hover:bg-indigo-700"
               disabled={loading}
             >
-              {loading ? "Updating Doctor..." : "Update Doctor"}
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Updating doctor...
+                </>
+              ) : (
+                "Save doctor details"
+              )}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

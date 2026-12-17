@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Search, Plus, Eye, Edit, Archive, User, Stethoscope } from 'lucide-react'
+import { CalendarDays, ClipboardList, FileText, HeartPulse, Mail, MapPin, Phone, Search, Plus, Eye, Edit, Archive, User, Stethoscope } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import API_BASE_URL from '@/utils/api'
+import { getProfileImageUrl } from '@/utils/profileImage'
+import { AdminTableActionMenu } from './components/AdminTableActionMenu'
 import {
     Dialog,
     DialogContent,
@@ -343,8 +345,8 @@ const AdminMedicalRecords = () => {
                                 </thead>
                                 <tbody className="divide-y">
                                     {medicalRecords.map((record) => {
-                                        const patientImageUrl = record.patient.profile_img
-                                        const doctorImageUrl = record.doctor?.profile_img
+                                        const patientImageUrl = getProfileImageUrl(record.patient.profile_img)
+                                        const doctorImageUrl = getProfileImageUrl(record.doctor?.profile_img)
 
                                         return (
                                             <tr key={record.id} className="hover:bg-gray-50 transition-colors">
@@ -374,15 +376,17 @@ const AdminMedicalRecords = () => {
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    <div className="flex items-center gap-2 text-gray-700">
+                                                    <div className="flex items-center gap-3 text-gray-700">
                                                         {doctorImageUrl ? (
                                                             <img
                                                                 src={doctorImageUrl}
                                                                 alt={record.doctor?.doctor_name}
-                                                                className="w-6 h-6 rounded-full object-cover"
+                                                                className="h-10 w-10 shrink-0 rounded-full object-cover"
                                                             />
                                                         ) : (
-                                                            <Stethoscope size={16} className="text-indigo-600" />
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                                                                <Stethoscope size={16} aria-hidden="true" />
+                                                            </div>
                                                         )}
                                                         <div>
                                                             <span className="block">{record.doctor?.doctor_name || 'N/A'}</span>
@@ -411,33 +415,36 @@ const AdminMedicalRecords = () => {
                                                     {getFollowUpBadge(record.follow_up_required)}
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    <div className="flex items-center gap-2">
+                                                    <AdminTableActionMenu ariaLabel={`Actions for medical record ${record.id}`}>
                                                         <Button
+                                                            type="button"
                                                             variant="ghost"
-                                                            size="sm"
+                                                            className="h-10 justify-start text-indigo-700 hover:bg-indigo-50"
                                                             onClick={() => handleViewRecord(record)}
-                                                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                                                         >
-                                                            <Eye size={16} />
+                                                            <Eye size={16} aria-hidden="true" />
+                                                            View record
                                                         </Button>
                                                         <Button
+                                                            type="button"
                                                             variant="ghost"
-                                                            size="sm"
+                                                            className="h-10 justify-start text-indigo-700 hover:bg-indigo-50"
                                                             onClick={() => handleEditRecord(record)}
-                                                            className="text-green-600 hover:text-green-700 hover:bg-green-50"
                                                         >
-                                                            <Edit size={16} />
+                                                            <Edit size={16} aria-hidden="true" />
+                                                            Edit record
                                                         </Button>
                                                         <Button
+                                                            type="button"
                                                             variant="ghost"
-                                                            size="sm"
+                                                            className="h-10 justify-start text-rose-700 hover:bg-rose-50"
                                                             onClick={() => openArchiveDialog(record)}
                                                             disabled={isProcessing}
-                                                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
                                                         >
-                                                            <Archive size={16} />
+                                                            <Archive size={16} aria-hidden="true" />
+                                                            Archive record
                                                         </Button>
-                                                    </div>
+                                                    </AdminTableActionMenu>
                                                 </td>
                                             </tr>
                                         )
@@ -480,172 +487,182 @@ const AdminMedicalRecords = () => {
 
             {/* View Record Dialog */}
             <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-                 <DialogContent className="w-full max-w-[90vw] max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Medical Record Details</DialogTitle>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>Medical record details</DialogTitle>
                         <DialogDescription>
-                            Complete information for medical record #{selectedRecord?.id}
+                            Patient information and clinical notes for this visit.
                         </DialogDescription>
                     </DialogHeader>
 
                     {selectedRecord && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Patient Information */}
-                            <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-gray-900">Patient Information</h3>
-                                <div className="flex items-center gap-3 mb-4">
-                                    {selectedRecord.patient.profile_img ? (
-                                        <img
-                                            src={selectedRecord.patient.profile_img}
-                                            alt={selectedRecord.patient.full_name}
-                                            className="w-16 h-16 rounded-full object-cover"
-                                        />
-                                    ) : (
-                                        <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center">
-                                            <User className="h-8 w-8 text-gray-500" />
+                        <div className="space-y-4">
+                            <section className="flex flex-col gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="text-xs font-medium text-indigo-700">Record reference</p>
+                                    <p className="mt-1 text-lg font-semibold text-slate-900">#{selectedRecord.id}</p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-4">
+                                    <div className="flex items-center gap-2 text-sm text-slate-700">
+                                        <CalendarDays className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                                        <span>{formatDate(selectedRecord.record_date)}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2 text-sm text-slate-700">
+                                        <ClipboardList className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                                        Follow-up {getFollowUpBadge(selectedRecord.follow_up_required)}
+                                    </div>
+                                </div>
+                            </section>
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <section className="rounded-xl border border-slate-200 p-4">
+                                    <h3 className="text-sm font-semibold text-slate-900">Patient</h3>
+                                    <div className="mt-3 flex items-center gap-3">
+                                        {selectedRecord.patient.profile_img ? (
+                                            <img
+                                                src={getProfileImageUrl(selectedRecord.patient.profile_img) || undefined}
+                                                alt={selectedRecord.patient.full_name}
+                                                className="h-14 w-14 shrink-0 rounded-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-700">
+                                                <User className="h-6 w-6" aria-hidden="true" />
+                                            </div>
+                                        )}
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-slate-900">{selectedRecord.patient.full_name}</p>
+                                            <p className="mt-0.5 text-sm text-slate-600">
+                                                {selectedRecord.patient.age} years
+                                                {selectedRecord.patient.gender ? ` · ${selectedRecord.patient.gender}` : ''}
+                                            </p>
                                         </div>
-                                    )}
-                                    <div>
-                                        <h4 className="font-semibold text-gray-900">{selectedRecord.patient.full_name}</h4>
-                                        <p className="text-sm text-gray-600">{selectedRecord.patient.age} years • {selectedRecord.patient.gender}</p>
                                     </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Email</label>
-                                        <p className="text-gray-900">{selectedRecord.patient.email}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Phone</label>
-                                        <p className="text-gray-900">{selectedRecord.patient.phone_number}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Address</label>
-                                        <p className="text-gray-900">{selectedRecord.patient.address}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Doctor Information */}
-                            <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-gray-900">Doctor Information</h3>
-                                {selectedRecord.doctor ? (
-                                    <>
-                                        <div className="flex items-center gap-3 mb-4">
-                                            {selectedRecord.doctor.profile_img ? (
-                                                <img
-                                                    src={selectedRecord.doctor.profile_img}
-                                                    alt={selectedRecord.doctor.doctor_name}
-                                                    className="w-16 h-16 rounded-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center">
-                                                    <Stethoscope className="h-8 w-8 text-blue-600" />
-                                                </div>
-                                            )}
-                                            <div>
-                                                <h4 className="font-semibold text-gray-900">{selectedRecord.doctor.doctor_name}</h4>
-                                                <p className="text-sm text-gray-600">{selectedRecord.doctor.qualifications}</p>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-600">Email</label>
-                                                <p className="text-gray-900">{selectedRecord.doctor.email}</p>
-                                            </div>
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-600">Experience</label>
-                                                <p className="text-gray-900">{selectedRecord.doctor.years_of_experience} years</p>
-                                            </div>
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-600">University</label>
-                                                <p className="text-gray-900">{selectedRecord.doctor.university_graduated}</p>
-                                            </div>
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-600">Consultation Fee</label>
-                                                <p className="text-gray-900">₱{selectedRecord.doctor.consultation_fee}</p>
-                                            </div>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <p className="text-gray-500">No doctor information available</p>
-                                )}
-                            </div>
-
-                            {/* Vital Signs */}
-                            <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-gray-900">Vital Signs</h3>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Blood Pressure</label>
-                                        <p className="text-gray-900">{selectedRecord.blood_pressure || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Temperature</label>
-                                        <p className="text-gray-900">{selectedRecord.temperature || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Heart Rate</label>
-                                        <p className="text-gray-900">{selectedRecord.heart_rate || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Weight</label>
-                                        <p className="text-gray-900">{selectedRecord.weight || 'N/A'}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Medical Information */}
-                            <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-gray-900">Medical Details</h3>
-                                <div className="space-y-2">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Chief Complaint</label>
-                                        <p className="text-gray-900">{selectedRecord.chief_complaint || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Diagnosis</label>
-                                        <p className="text-gray-900">{selectedRecord.diagnosis || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Treatment</label>
-                                        <p className="text-gray-900">{selectedRecord.treatment || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Treatment Plan</label>
-                                        <p className="text-gray-900">{selectedRecord.treatment_plan || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Prescription</label>
-                                        <p className="text-gray-900">{selectedRecord.prescription || 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Notes</label>
-                                        <p className="text-gray-900">{selectedRecord.notes || 'N/A'}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Additional Information */}
-                            <div className="space-y-4 md:col-span-2">
-                                <h3 className="text-lg font-semibold text-gray-900">Additional Information</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Record Date</label>
-                                        <p className="text-gray-900">{formatDate(selectedRecord.record_date)}</p>
-                                    </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Follow Up Required</label>
-                                        <p className="text-gray-900">
-                                            {selectedRecord.follow_up_required ? 'Yes' : 'No'}
+                                    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
+                                        <p className="flex min-w-0 items-center gap-2 text-slate-700">
+                                            <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                                            <span className="break-all">{selectedRecord.patient.email || 'Email unavailable'}</span>
+                                        </p>
+                                        <p className="flex items-center gap-2 text-slate-700">
+                                            <Phone className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                                            {selectedRecord.patient.phone_number || 'Phone unavailable'}
+                                        </p>
+                                        <p className="flex items-start gap-2 text-slate-700">
+                                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                                            <span>{selectedRecord.patient.address || 'Address unavailable'}</span>
                                         </p>
                                     </div>
-                                    <div>
-                                        <label className="text-sm font-medium text-gray-600">Appointment ID</label>
-                                        <p className="text-gray-900">{selectedRecord.appointment_id || 'N/A'}</p>
-                                    </div>
-                                </div>
+                                </section>
+
+                                <section className="rounded-xl border border-slate-200 p-4">
+                                    <h3 className="text-sm font-semibold text-slate-900">Doctor</h3>
+                                    {selectedRecord.doctor ? (
+                                        <>
+                                            <div className="mt-3 flex items-center gap-3">
+                                                {selectedRecord.doctor.profile_img ? (
+                                                    <img
+                                                        src={getProfileImageUrl(selectedRecord.doctor.profile_img) || undefined}
+                                                        alt={selectedRecord.doctor.doctor_name}
+                                                        className="h-14 w-14 shrink-0 rounded-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-700">
+                                                        <Stethoscope className="h-6 w-6" aria-hidden="true" />
+                                                    </div>
+                                                )}
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold text-slate-900">{selectedRecord.doctor.doctor_name}</p>
+                                                    <p className="mt-0.5 text-sm text-slate-600">{selectedRecord.doctor.qualifications || 'Specialty unavailable'}</p>
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-3 text-sm">
+                                                <div className="min-w-0">
+                                                    <p className="text-xs text-slate-500">Email</p>
+                                                    <p className="mt-0.5 break-all text-slate-800">{selectedRecord.doctor.email || 'Unavailable'}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs text-slate-500">Experience</p>
+                                                    <p className="mt-0.5 text-slate-800">{selectedRecord.doctor.years_of_experience} years</p>
+                                                </div>
+                                                <div className="col-span-2 min-w-0">
+                                                    <p className="text-xs text-slate-500">University</p>
+                                                    <p className="mt-0.5 text-slate-800">{selectedRecord.doctor.university_graduated || 'Not provided'}</p>
+                                                </div>
+                                                <div className="col-span-2">
+                                                    <p className="text-xs text-slate-500">Consultation fee</p>
+                                                    <p className="mt-0.5 font-medium text-slate-800">₱{selectedRecord.doctor.consultation_fee}</p>
+                                                </div>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">No doctor information is linked to this record.</p>
+                                    )}
+                                </section>
                             </div>
+
+                            <section className="rounded-xl border border-slate-200 p-4">
+                                <div className="flex items-center gap-2">
+                                    <HeartPulse className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                                    <h3 className="text-sm font-semibold text-slate-900">Vital signs</h3>
+                                </div>
+                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    {[
+                                        { label: 'Blood pressure', value: selectedRecord.blood_pressure },
+                                        { label: 'Temperature', value: selectedRecord.temperature },
+                                        { label: 'Heart rate', value: selectedRecord.heart_rate },
+                                        { label: 'Weight', value: selectedRecord.weight },
+                                    ].map(item => (
+                                        <div key={item.label} className="rounded-lg bg-slate-50 p-3">
+                                            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                                            <p className="mt-1 break-words text-sm font-semibold text-slate-800">
+                                                {item.value || 'Not recorded'}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+
+                            <section className="rounded-xl border border-slate-200 p-4">
+                                <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                                    <h3 className="text-sm font-semibold text-slate-900">Clinical details</h3>
+                                </div>
+                                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                    {[
+                                        { label: 'Chief complaint', value: selectedRecord.chief_complaint },
+                                        { label: 'Diagnosis', value: selectedRecord.diagnosis },
+                                        { label: 'Treatment', value: selectedRecord.treatment },
+                                        { label: 'Treatment plan', value: selectedRecord.treatment_plan },
+                                        { label: 'Prescription', value: selectedRecord.prescription },
+                                        { label: 'Notes', value: selectedRecord.notes },
+                                    ].map(item => (
+                                        <div key={item.label} className="rounded-lg bg-slate-50 p-3">
+                                            <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                                            <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-5 text-slate-800">
+                                                {item.value || 'Not recorded'}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+
+                            <section className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-3">
+                                <div>
+                                    <p className="text-xs font-medium text-slate-500">Record date</p>
+                                    <p className="mt-1 text-sm font-medium text-slate-800">{formatDate(selectedRecord.record_date)}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs font-medium text-slate-500">Follow-up</p>
+                                    <p className="mt-1 text-sm font-medium text-slate-800">
+                                        {selectedRecord.follow_up_required ? 'Required' : 'Not required'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs font-medium text-slate-500">Appointment</p>
+                                    <p className="mt-1 text-sm font-medium text-slate-800">
+                                        {selectedRecord.appointment_id ? `#${selectedRecord.appointment_id}` : 'Not linked'}
+                                    </p>
+                                </div>
+                            </section>
                         </div>
                     )}
                 </DialogContent>

@@ -23,12 +23,14 @@ const Header = () => {
     const navItems = [
         { name: 'HOME', page: '/' },
         { name: 'ALL DOCTORS', page: '/doctors-list' },
+        ...(userData?.role === 'Patient' ? [{ name: 'MY APPOINTMENTS', page: '/appointments' }] : []),
         { name: 'ABOUT', page: '/about' },
         { name: 'CONTACT', page: '/contact' },
     ]
 
     // Get current page path
     const currentPage = location.pathname
+    const isCurrentPage = (page: string) => currentPage === page || currentPage.replace(/\/$/, '') === page
 
     // Check if user is logged in on component mount and route changes
     useEffect(() => {
@@ -156,7 +158,8 @@ const Header = () => {
                             <button
                                 key={item.page}
                                 onClick={() => navigate(item.page)}
-                                className={`hover:cursor-pointer transition-colors ${currentPage === item.page
+                                aria-current={isCurrentPage(item.page) ? 'page' : undefined}
+                                className={`hover:cursor-pointer transition-colors ${isCurrentPage(item.page)
                                     ? 'text-indigo-600'
                                     : 'text-gray-600 hover:text-gray-900'
                                     }`}
@@ -249,7 +252,8 @@ const Header = () => {
                                         navigate(item.page)
                                         setMobileMenuOpen(false)
                                     }}
-                                    className={`text-left px-4 py-2 transition-colors ${currentPage === item.page
+                                    aria-current={isCurrentPage(item.page) ? 'page' : undefined}
+                                    className={`text-left px-4 py-2 transition-colors ${isCurrentPage(item.page)
                                         ? 'text-indigo-600 bg-indigo-50'
                                         : 'text-gray-600 hover:bg-gray-50'
                                         }`}
